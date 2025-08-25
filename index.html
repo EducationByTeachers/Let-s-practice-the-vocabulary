@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Let's practice the vocabulary - 5 Columns</title>
+<style>
+body { font-family: Arial, sans-serif; text-align:center; background:#f0f0f0; margin:0; padding:0; }
+.screen { display:none; padding:20px; }
+.screen.active { display:block; }
+.container { display:flex; justify-content:center; margin-top:20px; flex-wrap:wrap; gap:50px; }
+.column { display:flex; flex-direction:column; gap:5px; min-width:120px; }
+.draggable { padding:10px; font-size:16px; cursor:pointer; background:white; border:1px solid #999; }
+.draggable.correct { background:green; color:white; cursor:default; }
+.droppable { padding:10px; font-size:16px; min-width:120px; border:1px dashed #999; background:#eee; }
+.droppable.correct { background:green; color:white; border:none; }
+button { padding:10px 20px; font-size:16px; margin-top:10px; cursor:pointer; }
+#message { font-size:32px; color:red; margin:20px; display:none; }
+canvas#confetti { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999; display:none; }
+</style>
+</head>
+<body>
+
+<div id="start-screen" class="screen active">
+<h1>Let's practice the vocabulary</h1>
+<p>Drag the number to the correct Spanish word and Analyze the correct way to write each number name in Spanish.</p>
+<button id="start-btn">Start</button>
+</div>
+
+<div id="game-screen" class="screen">
+<div class="container" id="numbers-container"></div>
+<div class="container" id="words-container"></div>
+<div id="message">Lo lograstes, buen trabajo!</div>
+<button id="restart-btn">Restart</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+const numberWords=[
+"", "Uno","Dos","Tres","Cuatro","Cinco","Seis","Siete","Ocho","Nueve","Diez",
+"Once","Doce","Trece","Catorce","Quince",
+"Dieciseis","Diecisiete","Dieciocho","Diecinueve","Veinte",
+"Veintiuno","Veintidos","Veintitres","Veinticuatro","Veinticinco","Veintiseis","Veintisiete","Veintiocho","Veintinueve","Treinta",
+"Treinta y uno","Treinta y dos","Treinta y tres","Treinta y cuatro","Treinta y cinco","Treninta y seis","Treinta y siete","Treinta y ocho","Treinta y nueve",
+"Cuarenta","Cuarenta y uno","Cuarenta y dos","Cuarenta y tres","Cuarenta y cuatro","Cuarenta y cinco","Cuarenta y seis","Cuarenta y siete","Cuarenta y ocho","Cuarenta y nueve",
+"Cincuenta"
+];
+
+let correctCount = 0;
+
+const startScreen = document.getElementById("start-screen");
+const gameScreen = document.getElementById("game-screen");
+const numbersContainer = document.getElementById("numbers-container");
+const wordsContainer = document.getElementById("words-container");
+const messageEl = document.getElementById("message");
+const confettiCanvas = document.getElementById("confetti");
+const ctx = confettiCanvas.getContext("2d");
+
+document.getElementById("start-btn").onclick = () => {
+  startScreen.classList.remove("active");
+  gameScreen.classList.add("active");
+  startGame();
+};
+
+document.getElementById("restart-btn").onclick = () => {
+  stopConfetti();
+  messageEl.style.display = "none";
+  startGame();
+};
+
+function startGame(){
+  correctCount = 0;
+  numbersContainer.innerHTML = "";
+  wordsContainer.innerHTML = "";
+
+  const remainingNumbers = Array.from({length:50}, (_,i)=>i+1);
+
+  // Dividir en 5 columnas
+  const cols = 5;
+  for(let c=0;c<cols;c++){
+    const numCol = document.createElement("div");
+    numCol.className="column";
+    const wordCol = document.createElement("div");
+    wordCol.className="column";
+
+    for(let r=0;r<10;r++){
+      const index = c*10+r;
+      if(index>=remainingNumbers.length) continue;
+      const num = remainingNumbers[index];
+
+      const numDiv = document.createElement("div");
+      numDiv.className="draggable";
+      numDiv.textContent=num;
+      numDiv.draggable=true;
+      numDiv.dataset.num=num;
+      numDiv.addEventListener("dragstart", dragStart);
+      numCol.appendChild(numDiv);
+
+      const wordDiv = document.createElement("div");
+      wordDiv.className="droppable";
+      wordDiv.textContent=numberWords[num];
+      wordDiv.dataset.num=num;
+      wordDiv.addEventListener("dragover", dragOver);
+      wordDiv.addEventListener("drop", drop);
+      wordCol.appendChild(wordDiv);
+    }
+
+    numbersContainer.appendChild(numCol);
+    wordsContainer.appendChild(wordCol);
+  }
+}
+
+// Drag & Drop
+let dragged=null;
+
+function dragStart(e){
+  dragged=e.target;
+}
+
+function dragOver(e){
+  e.preventDefault();
+}
+
+function drop(e){
+  e.preventDefault();
+  const dropTarget=e.target;
+  if(dragged.dataset.num === dropTarget.dataset.num){
+    dropTarget.classList.add("correct");
+    dragged.classList.add("correct");
+    dropTarget.textContent=dragged.textContent;
+    dragged.draggable=false;
+    correctCount++;
+    if(correctCount===50){
+      finishGame();
+    }
+  } else {
+    alert("Try again!");
+  }
+}
+
+// Confetti
+let confettiRunning=false;
+function finishGame(){
+  messageEl.style.display="block";
+  startConfetti();
+}
+
+function startConfetti(){
+  if(confettiRunning) return;
+  confettiRunning=true;
+  confettiCanvas.style.display="block";
+  confettiCanvas.width=window.innerWidth;
+  confettiCanvas.height=window.innerHeight;
+  const pieces=Array.from({length:200},()=>({
+    x:Math.random()*confettiCanvas.width,
+    y:Math.random()*confettiCanvas.height,
+    r:3+Math.random()*4,
+    vx:-1+Math.random()*2,
+    vy:1+Math.random()*3,
+    color:["#ef4444","#22c55e","#3b82f6","#facc15","#a855f7"][Math.floor(Math.random()*5)]
+  }));
+  function draw(){
+    if(!confettiRunning) return;
+    ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+    pieces.forEach(p=>{
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.y>confettiCanvas.height) p.y=0;
+      if(p.x>confettiCanvas.width) p.x=0;
+      if(p.x<0) p.x=confettiCanvas.width;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+function stopConfetti(){ confettiRunning=false; confettiCanvas.style.display="none"; }
+
+});
+</script>
+
+</body>
+</html>
